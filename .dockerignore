@@ -1,0 +1,25 @@
+# Ambiente local — nunca deve entrar na imagem
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+.coverage.*
+.mypy_cache/
+.ruff_cache/
+
+# Artefatos gerados (a imagem os recria)
+saida/
+notebooks/.ipynb_checkpoints/
+
+# Metadados
+.git/
+.gitignore
+.DS_Store
+Makefile
+planejamento.md
+
+# Configuração local — a imagem recebe isso via build args
+.env

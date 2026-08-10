@@ -1,0 +1,77 @@
+name: pln-didatico
+
+# UID/GID do dono dos arquivos gerados nos volumes. `make env` grava os seus
+# no .env; sem .env vale 1000:1000, que é o primeiro usuário de uma instalação
+# Debian típica.
+x-build-args: &build-args
+  PLN_UID: ${PLN_UID:-1000}
+  PLN_GID: ${PLN_GID:-1000}
+
+services:
+  # Pipeline completo no terminal. `docker compose run --rm cli <subcomando>`
+  # troca o comando padrão: setup, tokenizacao, normalizacao, lexical,
+  # tagging, chunking ou pipeline.
+  cli:
+    build:
+      context: .
+      target: runtime
+      args: *build-args
+    image: pln-didatico:runtime
+    volumes:
+      - ./saida:/app/saida
+    command: ["pipeline"]
+
+  # Suíte de testes com relatório de cobertura em saida/cobertura/index.html.
+  testes:
+    build:
+      context: .
+      target: dev
+      args: *build-args
+    image: pln-didatico:dev
+    volumes:
+      - ./src:/app/src:ro
+      - ./tests:/app/tests:ro
+      - ./saida:/app/saida
+    command: ["pytest"]
+
+  # JupyterLab com o notebook didático.
+  #
+  # Sem .env: escuta só em 127.0.0.1 e sem token — seguro por não ser
+  # alcançável de fora da VM. `make env` troca para 0.0.0.0 com um token
+  # aleatório, que é o que você quer para abrir do laptop pela LAN.
+  jupyter:
+    build:
+      context: .
+      target: dev
+      args: *build-args
+    image: pln-didatico:dev
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${JUPYTER_BIND:-127.0.0.1}:${JUPYTER_PORT:-8888}:8888"
+    volumes:
+      - ./notebooks:/app/notebooks
+      - ./src:/app/src:ro
+      - ./saida:/app/saida
+    command:
+      - jupyter
+      - lab
+      - --ip=0.0.0.0
+      - --port=8888
+      - --no-browser
+      - --notebook-dir=/app
+      - --IdentityProvider.token=${JUPYTER_TOKEN:-}
+    healthcheck:
+      # A imagem slim não tem curl. Usa http.client em vez de urllib porque
+      # ele não levanta exceção em 4xx: com token configurado, /api/status
+      # responde 403, e 403 significa que o servidor está no ar. O que
+      # importa aqui é distinguir "respondeu" de "conexão recusada".
+      test:
+        - CMD
+        - python
+        - -c
+        - "import http.client as h; c = h.HTTPConnection('127.0.0.1', 8888, timeout=3); c.request('GET', '/api/status'); c.getresponse()"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3

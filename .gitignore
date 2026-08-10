@@ -1,0 +1,19 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+.coverage.*
+.mypy_cache/
+.DS_Store
+saida/*
+!saida/.gitkeep
+notebooks/.ipynb_checkpoints/
+
+# Configuração local do Docker (UID/GID e token do Jupyter)
+.env
+
+# Configuração local do Claude Code
+.claude/

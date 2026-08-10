@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pln-didatico-nltk"
+version = "1.0.0"
+description = "Pipeline didático de Processamento de Linguagem Natural em português com NLTK"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Samir Patrice" }]
+keywords = ["nltk", "pln", "nlp", "didatico", "portugues"]
+
+dependencies = [
+    "nltk>=3.9,<4",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+]
+notebook = [
+    "jupyterlab>=4.0",
+    # Renderiza nltk.tree.Tree como SVG no notebook; sem ele, exibir uma
+    # árvore de chunking numa célula levanta ModuleNotFoundError.
+    "svgling>=0.4",
+]
+
+[project.scripts]
+pln-didatico = "pln_didatico.cli:executar"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--cov=pln_didatico",
+    "--cov-report=term-missing",
+    "--cov-report=html:saida/cobertura",
+    "--cov-report=xml:saida/cobertura.xml",
+    "--cov-fail-under=85",
+]
+markers = [
+    "corpus: testes que dependem de corpora grandes do NLTK (mac_morpho, machado)",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["pln_didatico"]
+# __main__.py é exercitado por subprocesso (test_cli.py), que a cobertura
+# não instrumenta; medi-lo só produziria um falso negativo.
+omit = ["*/pln_didatico/__main__.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: sem cobertura",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
